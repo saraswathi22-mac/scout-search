@@ -1,6 +1,11 @@
 import { sanitizeSearchResponse } from "../utils/sanitizeSearchResponse.js";
 
 const REQUEST_TIMEOUT_MS = 8000;
+const MAX_QUERY_LENGTH = 200;
+const ALLOWED_QUERY_PARAMS = new Set(["q", "start", "searchType"]);
+
+const RESULTS_PER_PAGE = 10;
+const MAX_START_INDEX = 91;
 
 export const handler = async (event) => {
   const headers = {
@@ -19,7 +24,24 @@ export const handler = async (event) => {
   }
 
   // Extract request parameters
-  const { q, start = "1", searchType } = event.queryStringParameters || {};
+  const queryParams = event.queryStringParameters || {};
+
+  // Reject unsupported query parameters
+  const unsupportedParams = Object.keys(queryParams).filter(
+    (param) => !ALLOWED_QUERY_PARAMS.has(param)
+  );
+
+  if (unsupportedParams.length > 0) {
+    return {
+      statusCode: 400,
+      headers,
+      body: JSON.stringify({
+        error: "Unsupported query parameters",
+      }),
+    };
+  }
+
+  const { q, start = "1", searchType } = queryParams;
 
   // Validate search term
   if (!q || !q.trim()) {
@@ -32,10 +54,30 @@ export const handler = async (event) => {
     };
   }
 
+  // Normalize search term
+  const normalizedQuery = q.trim();
+
+  // Validate search term length
+  if (normalizedQuery.length > MAX_QUERY_LENGTH) {
+    return {
+      statusCode: 400,
+      headers,
+      body: JSON.stringify({
+        error: `Search term must not exceed ${MAX_QUERY_LENGTH} characters`,
+      }),
+    };
+  }
+
   // Validate pagination index
   const startIndex = Number(start);
 
-  if (!Number.isInteger(startIndex) || startIndex < 1 || startIndex > 91) {
+  if (
+    !/^[1-9]\d*$/.test(start) ||
+    !Number.isInteger(startIndex) ||
+    startIndex < 1 ||
+    startIndex > MAX_START_INDEX ||
+    (startIndex - 1) % RESULTS_PER_PAGE !== 0
+  ) {
     return {
       statusCode: 400,
       headers,
@@ -76,9 +118,9 @@ export const handler = async (event) => {
 
   url.searchParams.set("key", apiKey);
   url.searchParams.set("cx", contextKey);
-  url.searchParams.set("q", q.trim());
+  url.searchParams.set("q", normalizedQuery);
   url.searchParams.set("start", String(startIndex));
-  url.searchParams.set("num", "10");
+  url.searchParams.set("num", String(RESULTS_PER_PAGE));
 
   // Add image search parameter when required
   if (searchType === "image") {
@@ -93,7 +135,6 @@ export const handler = async (event) => {
 
     // Handle unsuccessful Google API responses
     if (!response.ok) {
-
       return {
         statusCode: 502,
         headers,
@@ -117,7 +158,6 @@ export const handler = async (event) => {
   } catch (error) {
     // Handle request timeout
     if (error.name === "TimeoutError") {
-
       return {
         statusCode: 504,
         headers,

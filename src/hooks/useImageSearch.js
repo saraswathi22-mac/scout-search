@@ -1,5 +1,4 @@
 import { useState, useEffect } from "react";
-import { API_KEY, CONTEXT_KEY } from "../config";
 
 const BATCH_SIZE = 30;
 const PAGE_SIZE = 10;
@@ -20,11 +19,15 @@ export const useImageSearch = (term) => {
     setError(null);
 
     try {
-      const res = await fetch(
-        `https://www.googleapis.com/customsearch/v1?key=${API_KEY}&cx=${CONTEXT_KEY}&q=${encodeURIComponent(
-          term,
-        )}&searchType=image&start=${start}`,
-      );
+      // Construct image search query parameters
+      const params = new URLSearchParams({
+        q: term.trim(),
+        searchType: "image",
+        start: String(start),
+      });
+
+      // Fetch images from the Netlify Function
+      const res = await fetch(`/api/search?${params.toString()}`);
 
       if (!res.ok) {
         throw new Error(`Error: ${res.status} ${res.statusText}`);
@@ -32,11 +35,12 @@ export const useImageSearch = (term) => {
 
       const result = await res.json();
 
+      // Append images while avoiding existing duplicates
       setImages((prev) => {
         const existing = new Set(prev.map((img) => img.link));
 
         const newImages = (result.items || []).filter(
-          (img) => !existing.has(img.link),
+          (img) => !existing.has(img.link)
         );
 
         return [...prev, ...newImages];
@@ -61,7 +65,7 @@ export const useImageSearch = (term) => {
     fetchImages();
   }, [term, start]);
 
-  // Pause infinite scroll after each 20-image batch
+  // Pause infinite scroll after each 30-image batch
   useEffect(() => {
     if (images.length >= nextPauseAt) {
       setCanLoadMore(false);

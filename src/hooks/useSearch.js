@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { RATE_LIMIT_MESSAGE } from "../constants/errorMessages";
 
 const searchCache = {};
 const RESULTS_PER_PAGE = 10;
@@ -18,6 +19,7 @@ export const useSearch = (term) => {
     const fetchData = async () => {
       // Return cached results when available
       if (searchCache[cacheKey]) {
+        setError(null);
         setData(searchCache[cacheKey]);
         return;
       }
@@ -35,6 +37,12 @@ export const useSearch = (term) => {
         // Fetch results from the Netlify Function
         const res = await fetch(`/api/search?${params.toString()}`);
 
+        // Handle rate-limit errors
+        if (res.status === 429) {
+          throw new Error(RATE_LIMIT_MESSAGE);
+        }
+
+        // Handle other unsuccessful responses
         if (!res.ok) {
           throw new Error(`Error: ${res.status} ${res.statusText}`);
         }

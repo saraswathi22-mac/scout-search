@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { RATE_LIMIT_MESSAGE } from "../constants/errorMessages";
 
 const BATCH_SIZE = 30;
 const PAGE_SIZE = 10;
@@ -29,6 +30,12 @@ export const useImageSearch = (term) => {
       // Fetch images from the Netlify Function
       const res = await fetch(`/api/search?${params.toString()}`);
 
+      // Handle rate-limit errors
+      if (res.status === 429) {
+        throw new Error(RATE_LIMIT_MESSAGE);
+      }
+
+      // Handle other unsuccessful responses
       if (!res.ok) {
         throw new Error(`Error: ${res.status} ${res.statusText}`);
       }
@@ -56,6 +63,7 @@ export const useImageSearch = (term) => {
   useEffect(() => {
     setImages([]);
     setStart(1);
+    setError(null);
     setCanLoadMore(true);
     setNextPauseAt(BATCH_SIZE);
   }, [term]);
@@ -74,13 +82,17 @@ export const useImageSearch = (term) => {
 
   // Called by IntersectionObserver
   const loadMore = () => {
-    if (!canLoadMore || loading) return;
+    // Prevent automatic requests during an error
+    if (!canLoadMore || loading || error) return;
 
     setStart((prev) => prev + PAGE_SIZE);
   };
 
   // Called by Show More button
   const showMore = () => {
+    // Prevent further loading during an error
+    if (loading || error) return;
+
     setNextPauseAt((prev) => prev + BATCH_SIZE);
     setCanLoadMore(true);
   };

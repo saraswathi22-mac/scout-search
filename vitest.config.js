@@ -1,4 +1,9 @@
-import { defineConfig, mergeConfig } from "vitest/config";
+import {
+  defineConfig,
+  mergeConfig,
+  configDefaults,
+} from "vitest/config";
+
 import viteConfig from "./vite.config.js";
 
 export default mergeConfig(
@@ -8,6 +13,10 @@ export default mergeConfig(
       environment: "jsdom",
       globals: false,
       setupFiles: ["./src/test/setup.js"],
+      exclude: [
+        ...configDefaults.exclude,
+        "**/.netlify/**",
+      ],
     },
   }),
 );

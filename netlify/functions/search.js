@@ -7,7 +7,7 @@ const ALLOWED_QUERY_PARAMS = new Set(["q", "start", "searchType"]);
 const RESULTS_PER_PAGE = 10;
 const MAX_START_INDEX = 91;
 
-export const handler = async (event) => {
+export const handleSearch = async (event) => {
   const headers = {
     "Content-Type": "application/json",
   };
@@ -175,4 +175,28 @@ export const handler = async (event) => {
       }),
     };
   }
+};
+
+export default async function search(request) {
+  const url = new URL(request.url);
+
+  const result = await handleSearch({
+    httpMethod: request.method,
+    queryStringParameters: Object.fromEntries(url.searchParams),
+  });
+
+  return new Response(result.body, {
+    status: result.statusCode,
+    headers: result.headers,
+  });
+}
+
+export const config = {
+  path: "/api/search",
+  rateLimit: {
+    action: "rate_limit",
+    windowLimit: 15,
+    windowSize: 60,
+    aggregateBy: ["ip", "domain"],
+  },
 };

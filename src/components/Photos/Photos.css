@@ -38,6 +38,12 @@
   overflow: hidden;
 }
 
+.photosError {
+  grid-column: 1 / -1;
+  width: 100%;
+  padding: 24px 0;
+}
+
 .loadMorePrompt {
   grid-column: 1 / -1; /* span all grid columns */
 

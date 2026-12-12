@@ -1,15 +1,24 @@
 import "./ErrorState.css";
+import { RATE_LIMIT_MESSAGE } from "../../constants/errorMessages";
 
-function ErrorState({ onRetry }) {
+function ErrorState({ onRetry, error }) {
+  const isRateLimited = error === RATE_LIMIT_MESSAGE;
+
   return (
-    <div className="error-state">
-      <span className="error-icon">⚠️</span>
+    <div className="error-state" role="alert">
+      <span className="error-icon" aria-hidden="true">
+        {isRateLimited ? "⏳" : "⚠️"}
+      </span>
 
-      <h2>Couldn't load images</h2>
+      <h2>{isRateLimited ? "Too many requests" : "Couldn't load images"}</h2>
 
-      <p>Something went wrong while fetching images.</p>
+      <p>
+        {isRateLimited
+          ? RATE_LIMIT_MESSAGE
+          : "Something went wrong while fetching images."}
+      </p>
 
-      <button onClick={onRetry}>
+      <button type="button" onClick={onRetry}>
         Try Again
       </button>
     </div>

@@ -1,4 +1,4 @@
-import { renderHook, waitFor } from "@testing-library/react";
+import { renderHook, waitFor, act } from "@testing-library/react";
 import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
 
 import { useSearch } from "./useSearch";
@@ -15,6 +15,8 @@ describe("useSearch", () => {
   afterEach(() => {
     vi.unstubAllGlobals();
   });
+
+  // Existing regression tests
 
   it("returns search results for a successful response", async () => {
     const mockData = {
@@ -102,5 +104,107 @@ describe("useSearch", () => {
     });
 
     expect(mockJson).not.toHaveBeenCalled();
+  });
+
+  // Retry regression tests
+
+  it("retries the same failed search request", async () => {
+    const mockData = {
+      items: [
+        {
+          title: "India",
+          link: "https://example.com",
+        },
+      ],
+    };
+
+    mockFetch
+      .mockResolvedValueOnce({
+        ok: false,
+        status: 429,
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        json: async () => mockData,
+      });
+
+    const { result } = renderHook(() => useSearch("retry-search"));
+
+    await waitFor(() => {
+      expect(result.current.error).toBe(RATE_LIMIT_MESSAGE);
+      expect(result.current.loading).toBe(false);
+    });
+
+    const failedRequestUrl = mockFetch.mock.calls[0][0];
+
+    act(() => {
+      result.current.retry();
+    });
+
+    await waitFor(() => {
+      expect(result.current.data).toEqual(mockData);
+      expect(result.current.error).toBeNull();
+      expect(result.current.loading).toBe(false);
+    });
+
+    expect(mockFetch).toHaveBeenCalledTimes(2);
+    expect(mockFetch.mock.calls[1][0]).toBe(failedRequestUrl);
+  });
+
+  it("prevents retry when there is no error", async () => {
+    const mockData = { items: [] };
+
+    mockFetch.mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => mockData,
+    });
+
+    const { result } = renderHook(() => useSearch("no-error-retry"));
+
+    await waitFor(() => {
+      expect(result.current.data).toEqual(mockData);
+      expect(result.current.loading).toBe(false);
+    });
+
+    act(() => {
+      result.current.retry();
+    });
+
+    expect(mockFetch).toHaveBeenCalledTimes(1);
+  });
+
+  it("prevents retry while a request is loading", async () => {
+    let resolveRequest;
+
+    mockFetch.mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          resolveRequest = resolve;
+        })
+    );
+
+    const { result } = renderHook(() => useSearch("loading-retry"));
+
+    await waitFor(() => {
+      expect(result.current.loading).toBe(true);
+    });
+
+    act(() => {
+      result.current.retry();
+    });
+
+    expect(mockFetch).toHaveBeenCalledTimes(1);
+
+    await act(async () => {
+      resolveRequest({
+        ok: true,
+        status: 200,
+        json: async () => ({ items: [] }),
+      });
+    });
+
+    expect(result.current.loading).toBe(false);
   });
 });

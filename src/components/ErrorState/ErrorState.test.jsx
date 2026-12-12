@@ -5,7 +5,7 @@ import ErrorState from "./ErrorState.jsx";
 import { RATE_LIMIT_MESSAGE } from "../../constants/errorMessages";
 
 describe("ErrorState", () => {
-  // Existing tests
+  // Default error behaviour
   it("shows the error heading and a retry button", () => {
     render(<ErrorState onRetry={vi.fn()} />);
 
@@ -42,7 +42,7 @@ describe("ErrorState", () => {
     expect(onRetry).toHaveBeenCalledTimes(1);
   });
 
-  // Rate-limit regression tests
+  // Image search rate-limit regression tests
   it("displays the rate-limit heading and message", () => {
     render(<ErrorState error={RATE_LIMIT_MESSAGE} onRetry={vi.fn()} />);
 
@@ -82,5 +82,49 @@ describe("ErrorState", () => {
     render(<ErrorState error={RATE_LIMIT_MESSAGE} onRetry={vi.fn()} />);
 
     expect(screen.getByRole("alert")).toHaveTextContent(RATE_LIMIT_MESSAGE);
+  });
+
+  // Web search regression tests
+  it("displays the generic error message for web search", () => {
+    render(
+      <ErrorState variant="web" error="Network error" onRetry={vi.fn()} />,
+    );
+
+    expect(
+      screen.getByRole("heading", {
+        name: "Couldn't load search results",
+      }),
+    ).toBeInTheDocument();
+
+    expect(
+      screen.getByText("Something went wrong while fetching search results."),
+    ).toBeInTheDocument();
+  });
+
+  it("displays the rate-limit message for web search", () => {
+    render(
+      <ErrorState variant="web" error={RATE_LIMIT_MESSAGE} onRetry={vi.fn()} />,
+    );
+
+    expect(
+      screen.getByRole("heading", {
+        name: "Too many requests",
+      }),
+    ).toBeInTheDocument();
+
+    expect(screen.getByText(RATE_LIMIT_MESSAGE)).toBeInTheDocument();
+  });
+
+  it("calls the retry callback for web search errors", async () => {
+    const user = userEvent.setup();
+    const onRetry = vi.fn();
+
+    render(
+      <ErrorState variant="web" error={RATE_LIMIT_MESSAGE} onRetry={onRetry} />,
+    );
+
+    await user.click(screen.getByRole("button", { name: "Try Again" }));
+
+    expect(onRetry).toHaveBeenCalledTimes(1);
   });
 });

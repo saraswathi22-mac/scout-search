@@ -24,12 +24,14 @@ import Tooltip from "@mui/material/Tooltip";
 import Pagination from "../../components/Pagination/Pagination";
 import Photos from "../../components/Photos/Photos";
 import EmptySearchState from "../../components/EmptySearchState/EmptySearchState";
+import ErrorState from "../../components/ErrorState/ErrorState";
 
 function SearchPage() {
   const { term } = useStateValue();
   const { theme, toggleTheme } = useTheme();
   const debouncedTerm = useDebounce(term?.term, 500);
-  const { data, loading, error, page, setPage } = useSearch(debouncedTerm);
+  const { data, loading, error, page, setPage, retry } =
+    useSearch(debouncedTerm);
 
   const [show, setShow] = useState(false);
   const [activeLabel, setActiveLabel] = useState("All");
@@ -172,6 +174,8 @@ function SearchPage() {
                     <ResultSkeleton key={i} />
                   ))}
                 </>
+              ) : error ? (
+                <ErrorState variant="web" error={error} onRetry={retry} />
               ) : data?.items?.length ? (
                 <>
                   <div className="resultsInfo">

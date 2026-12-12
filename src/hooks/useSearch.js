@@ -10,6 +10,9 @@ export const useSearch = (term) => {
   const [error, setError] = useState(null);
   const [page, setPage] = useState(1);
 
+  // Track retry attempts
+  const [retryCount, setRetryCount] = useState(0);
+
   useEffect(() => {
     if (!term) return;
 
@@ -21,6 +24,7 @@ export const useSearch = (term) => {
       if (searchCache[cacheKey]) {
         setError(null);
         setData(searchCache[cacheKey]);
+        setLoading(false);
         return;
       }
 
@@ -60,7 +64,14 @@ export const useSearch = (term) => {
     };
 
     fetchData();
-  }, [term, page]);
+  }, [term, page, retryCount]);
 
-  return { data, loading, error, page, setPage };
+  // Retry the current failed search request
+  const retry = () => {
+    if (!term || loading || !error) return;
+
+    setRetryCount((prev) => prev + 1);
+  };
+
+  return { data, loading, error, page, setPage, retry };
 };

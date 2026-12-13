@@ -4,6 +4,7 @@ import ImageSkeleton from "../ImageSkeleton/ImageSkeleton";
 import "./Photos.css";
 import ErrorState from "../ErrorState/ErrorState";
 import EmptyState from "../EmptyState/EmptyState";
+import PhotoCard from "./PhotoCard";
 
 function Photos({ term }) {
   const { images, loading, error, canLoadMore, loadMore, retry, showMore } =
@@ -49,25 +50,7 @@ function Photos({ term }) {
   return (
     <div className="photos">
       {images.map((image, index) => (
-        <a
-          key={`${image.link}-${index}`}
-          href={image.image.contextLink}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="photoCard"
-        >
-          <img
-            src={image.link}
-            alt={image.title}
-            className="photoImage"
-            loading="lazy"
-            onError={(e) => {
-              e.target.src = image.image.thumbnailLink;
-            }}
-          />
-
-          <p className="photoTitle">{image.title}</p>
-        </a>
+        <PhotoCard key={`${image.link}-${index}`} image={image} />
       ))}
 
       {/* Loading additional images */}

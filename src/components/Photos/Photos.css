@@ -81,6 +81,20 @@
   color: #fff;
 }
 
+.photoPlaceholder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 150px;
+  background-color: var(--surface-color);
+  color: var(--text-primary);
+  font-size: 13px;
+}
+
+.invalidPhotoCard {
+  cursor: default;
+}
+
 @media (max-width: 768px) {
   .photos {
     grid-template-columns: repeat(2, minmax(0, 1fr));

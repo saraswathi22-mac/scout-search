@@ -9,8 +9,10 @@ const MAX_START_INDEX = 91;
 
 export const handleSearch = async (event) => {
   const headers = {
-    "Content-Type": "application/json",
-  };
+  "Content-Type": "application/json; charset=utf-8",
+  "X-Content-Type-Options": "nosniff",
+  "Cache-Control": "no-store",
+};
 
   // Validate HTTP method
   if (event.httpMethod !== "GET") {

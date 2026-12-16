@@ -134,7 +134,9 @@ describe("Search API Security", () => {
 
       const response = await search(request);
 
-      expect(response.headers.get("Content-Type")).toBe("application/json");
+      expect(response.headers.get("Content-Type")).toBe(
+        "application/json; charset=utf-8"
+      );
     });
 
     it("preserves validation error messages", async () => {

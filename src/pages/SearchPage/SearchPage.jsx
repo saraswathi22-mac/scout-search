@@ -24,12 +24,15 @@ import Tooltip from "@mui/material/Tooltip";
 import Pagination from "../../components/Pagination/Pagination";
 import Photos from "../../components/Photos/Photos";
 import EmptySearchState from "../../components/EmptySearchState/EmptySearchState";
+import ErrorState from "../../components/ErrorState/ErrorState";
+import { isValidExternalUrl } from "../../utils/urlValidation";
 
 function SearchPage() {
   const { term } = useStateValue();
   const { theme, toggleTheme } = useTheme();
   const debouncedTerm = useDebounce(term?.term, 500);
-  const { data, loading, error, page, setPage } = useSearch(debouncedTerm);
+  const { data, loading, error, page, setPage, retry } =
+    useSearch(debouncedTerm);
 
   const [show, setShow] = useState(false);
   const [activeLabel, setActiveLabel] = useState("All");
@@ -172,6 +175,8 @@ function SearchPage() {
                     <ResultSkeleton key={i} />
                   ))}
                 </>
+              ) : error ? (
+                <ErrorState variant="web" error={error} onRetry={retry} />
               ) : data?.items?.length ? (
                 <>
                   <div className="resultsInfo">
@@ -212,32 +217,42 @@ function SearchPage() {
                     </Tooltip>
                   </div>
 
-                  {data.items.map((item) => (
-                    <div className="resultRow" key={item.link}>
-                      {/* 🔹 Text Section */}
-                      <div className="result">
-                        <SiteInfo url={item.link} />
+                  {data.items.map((item, index) => {
+                    const isValidLink = isValidExternalUrl(item.link);
 
-                        <div className="resultContent">
-                          <a
-                            className="resultTitle"
-                            href={item.link}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                          >
-                            {highlightText(item.title, debouncedTerm)}
-                          </a>
+                    return (
+                      <div className="resultRow" key={`${item.link}-${index}`}>
+                        {/* 🔹 Text Section */}
+                        <div className="result">
+                          {isValidLink && <SiteInfo url={item.link} />}
 
-                          <p className="resultSnippet">
-                            {highlightText(item.snippet, debouncedTerm)}
-                          </p>
+                          <div className="resultContent">
+                            {isValidLink ? (
+                              <a
+                                className="resultTitle"
+                                href={item.link}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                              >
+                                {highlightText(item.title, debouncedTerm)}
+                              </a>
+                            ) : (
+                              <span className="resultTitle invalidResultTitle">
+                                {highlightText(item.title, debouncedTerm)}
+                              </span>
+                            )}
+
+                            <p className="resultSnippet">
+                              {highlightText(item.snippet, debouncedTerm)}
+                            </p>
+                          </div>
                         </div>
-                      </div>
 
-                      {/* 🔹 Thumbnail */}
-                      <ResultThumbnail item={item} />
-                    </div>
-                  ))}
+                        {/* 🔹 Thumbnail */}
+                        <ResultThumbnail item={item} />
+                      </div>
+                    );
+                  })}
 
                   {data?.items?.length > 0 && (
                     <Pagination

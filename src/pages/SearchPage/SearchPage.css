@@ -287,6 +287,16 @@ body.dark .resultRow {
   border-radius: 4px;
 }
 
+.invalidResultTitle {
+  color: var(--text-primary);
+  cursor: default;
+  text-decoration: none;
+}
+
+.invalidResultTitle:hover {
+  text-decoration: none;
+}
+
 /* MOBILE */
 
 @media (max-width: 768px) {

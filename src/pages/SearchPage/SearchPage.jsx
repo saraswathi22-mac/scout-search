@@ -11,7 +11,7 @@ import {
   searchPageMore,
   searchPageOptionsLeft,
   searchPageOptionsRight,
-} from "../../constants";
+} from "../../constants/searchOptions";
 import SiteInfo from "../../components/SiteInfo/SiteInfo";
 import ResultThumbnail from "../../components/ResultThumbnail/ResultThumbnail";
 import { useDebounce } from "../../hooks/useDebounce";

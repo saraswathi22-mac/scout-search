@@ -1,8 +1,8 @@
 import { useNavigate } from "react-router-dom";
-import { exploreTopics } from "../../constants";
 import { useStateValue } from "../../context/StateProvider";
 import { actionTypes } from "../../context/searchReducer";
 import "./EmptySearchState.css";
+import { exploreTopics } from "../../constants/searchOptions";
 
 function EmptySearchState({ term }) {
   const { dispatch } = useStateValue();

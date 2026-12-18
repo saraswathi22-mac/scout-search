@@ -1,4 +1,4 @@
-export const getSitePath = (url) => {
+export const getSitePath = (url: string): string => {
   try {
     const { hostname, pathname } = new URL(
       url.startsWith("http") ? url : `https://${url}`

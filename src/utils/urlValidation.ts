@@ -1,6 +1,6 @@
 const ALLOWED_PROTOCOLS = ["http:", "https:"];
 
-export const isValidExternalUrl = (url) => {
+export const isValidExternalUrl = (url: string): boolean => {
   if (typeof url !== "string" || !url.trim()) {
     return false;
   }

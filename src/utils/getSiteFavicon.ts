@@ -1,6 +1,6 @@
 import { isValidExternalUrl } from "./urlValidation";
 
-export const getSiteFavicon = (url) => {
+export const getSiteFavicon = (url: string): string | null => {
   if (!isValidExternalUrl(url)) {
     return null;
   }
